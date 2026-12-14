@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' mark-app:; script-src 'self' mark-app:; style-src 'self' mark-app: 'unsafe-inline'; img-src 'self' mark-app: https: data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>Mark</title>
+</head>
+<body>
+  <div id="app">
+    <!-- External disk change conflict banner -->
+    <div id="conflict-banner" class="conflict-banner hidden" role="alert">
+      <span class="conflict-text">Este archivo cambió en disco mientras tenías cambios sin guardar.</span>
+      <div class="conflict-actions">
+        <button id="conflict-reload" class="btn-subtle btn-primary">Recargar del disco</button>
+        <button id="conflict-keep" class="btn-subtle">Mantener mis cambios</button>
+      </div>
+    </div>
+
+    <!-- Floating Find Bar (Cmd+F) -->
+    <div id="find-bar" class="find-bar hidden" role="search">
+      <svg class="find-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <circle cx="7" cy="7" r="4.75" />
+        <path d="M10.75 10.75L14 14" stroke-linecap="round" />
+      </svg>
+      <input id="find-input" type="text" placeholder="Buscar en el documento…" autocomplete="off" spellcheck="false" />
+      <span id="find-count" class="find-count"></span>
+      <button id="find-prev" class="find-btn" title="Anterior (⇧↵)" aria-label="Anterior">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 8.5L7 5l3.5 3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="find-next" class="find-btn" title="Siguiente (↵)" aria-label="Siguiente">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 5.5L7 9l3.5-3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="find-close" class="find-btn" title="Cerrar (Esc)" aria-label="Cerrar">
+        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l6 6M10 4l-6 6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- Floating Link Popover (Cmd+K) -->
+    <div id="link-popover" class="link-popover hidden">
+      <input id="link-input" type="url" placeholder="https://ejemplo.com" autocomplete="off" spellcheck="false" />
+      <button id="link-apply" class="btn-subtle btn-primary">Aplicar</button>
+      <button id="link-remove" class="btn-subtle">Quitar</button>
+    </div>
+
+    <!-- Contextual Table Bar (shown only when cursor is inside a table) -->
+    <div id="table-bar" class="table-bar hidden">
+      <button data-table-action="addRowAfter" title="Añadir fila">+ Fila</button>
+      <button data-table-action="addColumnAfter" title="Añadir columna">+ Col</button>
+      <span class="table-sep"></span>
+      <button data-table-action="deleteRow" title="Eliminar fila">− Fila</button>
+      <button data-table-action="deleteColumn" title="Eliminar columna">− Col</button>
+      <span class="table-sep"></span>
+      <button data-table-action="deleteTable" class="danger" title="Eliminar tabla">Eliminar</button>
+    </div>
+
+    <!-- Tabs container (one panel per open document) -->
+    <main id="editor-root" class="editor-root"></main>
+
+    <!-- Subtle transient toast -->
+    <div id="toast" class="toast hidden" aria-live="polite"></div>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

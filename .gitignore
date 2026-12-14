@@ -1,0 +1,17 @@
+# Swift / macOS build outputs
+.build/
+dist/
+*.app/
+*.icns
+*.iconset/
+.DS_Store
+.swiftpm/
+
+# Web build outputs & dependencies
+web/node_modules/
+web/dist/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
