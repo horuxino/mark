@@ -2,7 +2,7 @@ import AppKit
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private var mainController: MainWindowController!
+    private(set) var mainController: MainWindowController!
     private var openedFilesDuringLaunch = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -76,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func menuSave() { mainController.saveActiveTab(forceSaveAs: false) }
     @objc private func menuSaveAs() { mainController.saveActiveTab(forceSaveAs: true) }
     @objc private func menuReload() { mainController.reloadActiveTabFromDisk() }
+    @objc private func menuImages() { mainController.authorizeImages() }
     @objc private func menuCloseTab() { mainController.closeActiveTab() }
     @objc private func menuRevealInFinder() {
         if let url = mainController.store.activeTab?.fileURL {
@@ -84,6 +85,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func menuFind() { mainController.openFind() }
+    @objc private func menuReplace() { mainController.openFind(replace: true) }
+    @objc private func menuCopyMarkdown() { mainController.copyMarkdown() }
+    @objc private func menuInfo() { mainController.showDocumentInfo() }
     @objc private func menuToggleRaw() { mainController.toggleRawMode() }
     @objc private func menuFontSans() { mainController.setFontFamily("sans") }
     @objc private func menuFontSerif() { mainController.setFontFamily("serif") }
@@ -113,17 +117,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func buildMenuBar() {
         let mainMenu = NSMenu()
 
-        // 1. Mark App Menu
+        // 1. Menú de MarkTilo
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "Acerca de Mark", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "Acerca de MarkTilo", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Ocultar Mark", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Ocultar MarkTilo", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let hideOthers = appMenu.addItem(withTitle: "Ocultar otros", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
         hideOthers.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(withTitle: "Mostrar todo", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Salir de Mark", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Salir de MarkTilo", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
 
@@ -137,6 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fileMenu.addItem(makeItem("Guardar", #selector(menuSave), "s"))
         fileMenu.addItem(makeItem("Guardar como…", #selector(menuSaveAs), "s", [.command, .shift]))
         fileMenu.addItem(makeItem("Recargar desde disco", #selector(menuReload), "r", [.command, .shift]))
+        fileMenu.addItem(makeItem("Permitir imágenes de la carpeta…", #selector(menuImages), ""))
         fileMenu.addItem(makeItem("Mostrar en Finder", #selector(menuRevealInFinder), ""))
         fileMenu.addItem(.separator())
         fileMenu.addItem(makeItem("Cerrar pestaña", #selector(menuCloseTab), "w"))
@@ -156,6 +161,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         editMenu.addItem(withTitle: "Seleccionar todo", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         editMenu.addItem(.separator())
         editMenu.addItem(makeItem("Buscar…", #selector(menuFind), "f"))
+        editMenu.addItem(makeItem("Buscar y reemplazar…", #selector(menuReplace), "f", [.option, .command]))
+        editMenu.addItem(.separator())
+        editMenu.addItem(makeItem("Copiar como Markdown", #selector(menuCopyMarkdown), "m", [.shift, .command]))
+        editMenu.addItem(makeItem("Caracteres y tamaño…", #selector(menuInfo), "i", [.shift, .command]))
         editItem.submenu = editMenu
         mainMenu.addItem(editItem)
 
@@ -206,8 +215,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         windowItem.submenu = windowMenu
         mainMenu.addItem(windowItem)
 
+        let helpItem = NSMenuItem()
+        let helpMenu = NSMenu(title: "Ayuda")
+        helpMenu.addItem(makeItem("Atajos de teclado", #selector(menuShortcuts), ""))
+        helpItem.submenu = helpMenu
+        mainMenu.addItem(helpItem)
+
+        NSApp.helpMenu = helpMenu
         NSApp.mainMenu = mainMenu
         NSApp.windowsMenu = windowMenu
+    }
+
+    @objc private func menuShortcuts() {
+        guard let window = mainController.window, let menus = NSApp.mainMenu?.items else { return }
+        let alert = NSAlert()
+        alert.messageText = "Atajos de teclado"
+        alert.informativeText = "⌘ Comando    ⇧ Mayúsculas    ⌥ Opción"
+        let scroll = NSTextView.scrollableTextView()
+        scroll.frame = NSRect(x: 0, y: 0, width: 340, height: 330)
+        let text = scroll.documentView as! NSTextView
+        text.isEditable = false
+        text.textContainerInset = NSSize(width: 8, height: 6)
+        let style = NSMutableParagraphStyle()
+        style.tabStops = [NSTextTab(textAlignment: .right, location: 288)]
+        style.paragraphSpacing = 4
+        func line(_ value: String, heading: Bool = false) {
+            text.textStorage?.append(NSAttributedString(string: value + "\n", attributes: [
+                .font: heading ? NSFont.boldSystemFont(ofSize: 13) : NSFont.systemFont(ofSize: 13),
+                .foregroundColor: NSColor.labelColor, .paragraphStyle: style
+            ]))
+        }
+        // Leer los atajos del menú evita mantener dos listas distintas.
+        for menu in menus.compactMap(\.submenu) where menu !== NSApp.helpMenu {
+            let items = menu.items.filter { !$0.keyEquivalent.isEmpty && !$0.isHidden }
+            guard !items.isEmpty else { continue }
+            line(menu.title.isEmpty ? "MarkTilo" : menu.title, heading: true)
+            for item in items {
+                let flags = item.keyEquivalentModifierMask
+                var keys = flags.contains(.control) ? "⌃" : ""
+                if flags.contains(.option) { keys += "⌥" }
+                if flags.contains(.shift) { keys += "⇧" }
+                if flags.contains(.command) { keys += "⌘" }
+                line(item.title + "\t" + keys + item.keyEquivalent.uppercased())
+            }
+            line("")
+        }
+        line("Durante la búsqueda", heading: true)
+        line("Siguiente / anterior\t↵ / ⇧↵")
+        line("Cerrar\tEsc")
+        alert.accessoryView = scroll
+        alert.addButton(withTitle: "Cerrar")
+        alert.beginSheetModal(for: window)
     }
 
     private func makeItem(

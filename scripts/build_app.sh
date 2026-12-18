@@ -1,38 +1,30 @@
 #!/bin/bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-APP_NAME="Mark"
-DIST_DIR="$ROOT_DIR/dist"
-APP_BUNDLE="$DIST_DIR/$APP_NAME.app"
+cd "$(dirname "$0")/.."
+ROOT_DIR="$PWD"
+APP_BUNDLE="$ROOT_DIR/dist/MarkTilo.app"
 CONTENTS="$APP_BUNDLE/Contents"
-MACOS_DIR="$CONTENTS/MacOS"
-RESOURCES_DIR="$CONTENTS/Resources"
-ICONSET_DIR="$ROOT_DIR/.build/AppIcon.iconset"
+RESOURCES="$CONTENTS/Resources"
+BINARY="$CONTENTS/MacOS/MarkTilo"
+ICONSET="$ROOT_DIR/.build/MarkTilo.iconset"
 
-echo "==> 1. Building web editor bundle..."
-(cd "$ROOT_DIR/web" && npm run build)
+mkdir -p "$CONTENTS/MacOS" "$RESOURCES/editor"
+(cd web && npm run build -- --outDir "$RESOURCES/editor")
+swift build -c release -Xswiftc -debug-prefix-map -Xswiftc "$ROOT_DIR=."
+swift scripts/generate_icon.swift "$ICONSET"
+iconutil -c icns "$ICONSET" -o "$RESOURCES/AppIcon.icns"
 
-echo "==> 2. Building native Swift release binary..."
-(cd "$ROOT_DIR" && swift build -c release -Xswiftc -debug-prefix-map -Xswiftc "$ROOT_DIR=.")
-
-echo "==> 3. Generating AppIcon.icns..."
-rm -rf "$ICONSET_DIR"
-swift "$ROOT_DIR/scripts/generate_icon.swift" "$ICONSET_DIR"
-
-echo "==> 4. Packaging $APP_NAME.app..."
-rm -rf "$APP_BUNDLE"
-mkdir -p "$MACOS_DIR" "$RESOURCES_DIR/editor"
-
-cp "$ROOT_DIR/.build/release/Mark" "$MACOS_DIR/Mark"
-strip -x "$MACOS_DIR/Mark"
-chmod +x "$MACOS_DIR/Mark"
-cp "$ROOT_DIR/Resources/Info.plist" "$CONTENTS/Info.plist"
-cp -R "$ROOT_DIR/web/dist/." "$RESOURCES_DIR/editor/"
-iconutil -c icns "$ICONSET_DIR" -o "$RESOURCES_DIR/AppIcon.icns"
-
-echo "==> 5. Ad-hoc signing $APP_NAME.app..."
-codesign --force --deep --sign - "$APP_BUNDLE"
-
-echo "==> Done! Bundle size:"
-du -sh "$APP_BUNDLE"
+cp .build/release/MarkTilo "$BINARY"
+strip -x "$BINARY"
+chmod +x "$BINARY"
+cp Resources/Info.plist "$CONTENTS/Info.plist"
+node scripts/licenses.mjs > "$RESOURCES/Licencias.txt"
+codesign --force --sign - --options runtime --entitlements Resources/MarkTilo.entitlements "$APP_BUNDLE"
+codesign --verify --deep --strict "$APP_BUNDLE"
+BYTES=$(find "$APP_BUNDLE" -type f -exec stat -f '%z' {} + | awk '{n += $1} END {print n}')
+echo "MarkTilo.app ocupa $BYTES bytes"
+if (( BYTES >= 2000000 )); then
+    echo "La aplicación debe ocupar menos de 2 MB" >&2
+    exit 1
+fi

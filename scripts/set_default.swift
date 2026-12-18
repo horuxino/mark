@@ -2,9 +2,9 @@ import AppKit
 import Foundation
 import UniformTypeIdentifiers
 
-let appURL = URL(fileURLWithPath: "/Applications/Mark.app")
+let appURL = URL(fileURLWithPath: "/Applications/MarkTilo.app")
 guard FileManager.default.fileExists(atPath: appURL.path) else {
-    fputs("Error: /Applications/Mark.app not found\n", stderr)
+    fputs("Error: /Applications/MarkTilo.app not found\n", stderr)
     exit(1)
 }
 

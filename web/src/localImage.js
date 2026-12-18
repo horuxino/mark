@@ -1,12 +1,9 @@
 import Image from '@tiptap/extension-image';
 
-function isExternalOrDataUrl(src) {
-  if (!src) return true;
-  return /^(https?:|data:|blob:|mark-app:)/i.test(src);
-}
-
 export function resolveImageSrc(rawSrc, tabId) {
-  if (!rawSrc || isExternalOrDataUrl(rawSrc)) return rawSrc;
+  if (!rawSrc) return null;
+  if (/^data:image\//i.test(rawSrc)) return rawSrc;
+  if (/^(?:[a-z][\w+.-]*:|[~/])/i.test(rawSrc.trim()) || rawSrc.split('/').includes('..')) return null;
   const encoded = encodeURIComponent(rawSrc);
   return `mark-app://local?tab=${encodeURIComponent(tabId)}&path=${encoded}`;
 }
@@ -23,7 +20,7 @@ export function createLocalImageExtension(getTabId) {
             const raw = attrs.src || '';
             const resolved = resolveImageSrc(raw, getTabId());
             return {
-              src: resolved,
+              ...(resolved ? { src: resolved } : { title: 'Imagen bloqueada por privacidad' }),
               'data-raw-src': raw,
             };
           },

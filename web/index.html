@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self' mark-app:; script-src 'self' mark-app:; style-src 'self' mark-app: 'unsafe-inline'; img-src 'self' mark-app: https: data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
-  <title>Mark</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' mark-app:; script-src 'self' mark-app:; style-src 'self' mark-app: 'unsafe-inline'; img-src 'self' mark-app: data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>MarkTilo</title>
 </head>
 <body>
   <div id="app">
@@ -19,21 +19,31 @@
 
     <!-- Floating Find Bar (Cmd+F) -->
     <div id="find-bar" class="find-bar hidden" role="search">
-      <svg class="find-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
-        <circle cx="7" cy="7" r="4.75" />
-        <path d="M10.75 10.75L14 14" stroke-linecap="round" />
-      </svg>
-      <input id="find-input" type="text" placeholder="Buscar en el documento…" autocomplete="off" spellcheck="false" />
-      <span id="find-count" class="find-count"></span>
-      <button id="find-prev" class="find-btn" title="Anterior (⇧↵)" aria-label="Anterior">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 8.5L7 5l3.5 3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="find-next" class="find-btn" title="Siguiente (↵)" aria-label="Siguiente">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 5.5L7 9l3.5-3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button id="find-close" class="find-btn" title="Cerrar (Esc)" aria-label="Cerrar">
-        <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l6 6M10 4l-6 6" stroke-linecap="round"/></svg>
-      </button>
+      <div class="find-row">
+        <button id="replace-toggle" class="find-btn" title="Buscar y reemplazar (⌥⌘F)" aria-label="Mostrar reemplazo" aria-expanded="false" aria-controls="replace-row">
+          <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 3.5L8.5 7 5 10.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <svg class="find-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="7" cy="7" r="4.75" />
+          <path d="M10.75 10.75L14 14" stroke-linecap="round" />
+        </svg>
+        <input id="find-input" type="text" placeholder="Buscar en el documento…" autocomplete="off" spellcheck="false" />
+        <span id="find-count" class="find-count"></span>
+        <button id="find-prev" class="find-btn" title="Anterior (⇧↵)" aria-label="Anterior">
+          <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 8.5L7 5l3.5 3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="find-next" class="find-btn" title="Siguiente (↵)" aria-label="Siguiente">
+          <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3.5 5.5L7 9l3.5-3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="find-close" class="find-btn" title="Cerrar (Esc)" aria-label="Cerrar">
+          <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l6 6M10 4l-6 6" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="replace-row" class="find-row hidden">
+        <input id="replace-input" type="text" placeholder="Reemplazar por…" aria-label="Reemplazar por" autocomplete="off" spellcheck="false" />
+        <button id="replace-one" class="btn-subtle">Reemplazar</button>
+        <button id="replace-all" class="btn-subtle" title="Reemplazar todo" aria-label="Reemplazar todo">Todo</button>
+      </div>
     </div>
 
     <!-- Floating Link Popover (Cmd+K) -->

@@ -9,7 +9,7 @@ final class TabDocument {
 
     var initialContent: String
     var lastDiskContent: String
-    var lastSavedAt: Date?
+    var isSaving = false
     var watcher: FileWatcher?
 
     init(id: String = UUID().uuidString, fileURL: URL? = nil, content: String = "") {
@@ -40,7 +40,7 @@ final class TabStore {
     var fontFamily: String
 
     init() {
-        self.fontFamily = UserDefaults.standard.string(forKey: "MarkFontFamily") ?? "sans"
+        self.fontFamily = UserDefaults.standard.string(forKey: "MarkTiloFontFamily") ?? "sans"
     }
 
     var activeTab: TabDocument? {
@@ -59,6 +59,6 @@ final class TabStore {
 
     func setFontFamily(_ family: String) {
         fontFamily = family
-        UserDefaults.standard.set(family, forKey: "MarkFontFamily")
+        UserDefaults.standard.set(family, forKey: "MarkTiloFontFamily")
     }
 }

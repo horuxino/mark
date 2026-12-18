@@ -3,7 +3,7 @@ import Foundation
 final class FileWatcher {
     private let url: URL
     private let onChange: @Sendable () -> Void
-    private let queue = DispatchQueue(label: "app.markeditor.mark.filewatcher", qos: .utility)
+    private let queue = DispatchQueue(label: "app.markeditor.marktilo.filewatcher", qos: .utility)
 
     private var source: DispatchSourceFileSystemObject?
     private var fileDescriptor: CInt = -1

@@ -4,19 +4,38 @@ import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 export const findPluginKey = new PluginKey('markFind');
 
+export function findRanges(text, query, offset = 0) {
+  if (!query) return [];
+  const literal = query.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+  return Array.from(text.matchAll(new RegExp(literal, 'giu')), match => ({
+    from: offset + match.index, to: offset + match.index + match[0].length,
+  }));
+}
+
+export function nextIndex(matches, start) {
+  if (!matches.length) return -1;
+  return Math.max(0, matches.findIndex(m => m.from >= start));
+}
+
 function collectMatches(doc, query) {
+  if (!query) return [];
   const matches = [];
-  if (!query) return matches;
-  const needle = query.toLowerCase();
+  let text = '';
+  let offset = 0;
+  function flush() {
+    for (const match of findRanges(text, query, offset)) matches.push(match);
+    text = '';
+  }
+  // Un cambio de formato puede dividir una misma palabra en varios nodos.
   doc.descendants((node, pos) => {
-    if (!node.isText || !node.text) return;
-    const hay = node.text.toLowerCase();
-    let idx = 0;
-    while ((idx = hay.indexOf(needle, idx)) !== -1) {
-      matches.push({ from: pos + idx, to: pos + idx + needle.length });
-      idx += Math.max(1, needle.length);
+    if (!node.isText) return;
+    if (pos !== offset + text.length) {
+      if (text) flush();
+      offset = pos;
     }
+    text += node.text;
   });
+  if (text) flush();
   return matches;
 }
 
@@ -34,10 +53,10 @@ export const FindExtension = Extension.create({
   addCommands() {
     return {
       setFindQuery:
-        (query) =>
+        (query, start = 0) =>
         ({ state, dispatch }) => {
           const matches = collectMatches(state.doc, query);
-          const activeIndex = matches.length > 0 ? 0 : -1;
+          const activeIndex = nextIndex(matches, start);
           this.storage.query = query;
           this.storage.matches = matches;
           this.storage.activeIndex = activeIndex;

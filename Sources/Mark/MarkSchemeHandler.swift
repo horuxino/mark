@@ -15,7 +15,7 @@ final class MarkSchemeHandler: NSObject, WKURLSchemeHandler {
         "default-src 'self' mark-app:",
         "script-src 'self' mark-app:",
         "style-src 'self' mark-app: 'unsafe-inline'",
-        "img-src 'self' mark-app: https: data:",
+        "img-src 'self' mark-app: data:",
         "font-src 'self' data:",
         "connect-src 'none'",
         "object-src 'none'",
@@ -84,6 +84,7 @@ final class MarkSchemeHandler: NSObject, WKURLSchemeHandler {
         // Reject absolute paths, home-relative paths, file:// URLs, and NUL bytes.
         guard !decodedPath.contains("\0"),
               !decodedPath.hasPrefix("/"),
+              !decodedPath.split(separator: "/").contains(".."),
               !decodedPath.hasPrefix("~"),
               !decodedPath.lowercased().hasPrefix("file:"),
               let baseDir = resolveBaseDirectory(tabId)?.resolvingSymlinksInPath().standardizedFileURL else {
@@ -157,7 +158,7 @@ final class MarkSchemeHandler: NSObject, WKURLSchemeHandler {
         var headers = [
             "Content-Type": mimeType,
             "Content-Length": "\(data.count)",
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-store",
             "X-Content-Type-Options": "nosniff"
         ]
         for (k, v) in extraHeaders {

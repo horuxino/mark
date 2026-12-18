@@ -714,16 +714,30 @@ html, body {
   position: fixed;
   top: 14px;
   right: 18px;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 8px 6px 11px;
+  width: min(390px, calc(100vw - 36px));
+  padding: 6px 8px;
   background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: 11px;
   box-shadow: var(--shadow-float);
   z-index: 50;
   font-family: var(--font-sans);
+}
+
+.find-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#replace-toggle[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+#replace-row {
+  margin-top: 5px;
+  border-top: 1px solid var(--border-strong);
+  padding: 5px 0 0 48px;
 }
 
 .find-icon {
@@ -734,7 +748,8 @@ html, body {
 }
 
 .find-bar input {
-  width: 190px;
+  min-width: 0;
+  flex: 1;
   border: none;
   outline: none;
   background: transparent;

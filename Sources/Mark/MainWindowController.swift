@@ -19,13 +19,13 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
             backing: .buffered,
             defer: false
         )
-        window.title = "Mark"
+        window.title = "MarkTilo"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = false
         window.minSize = NSSize(width: 520, height: 380)
         window.center()
-        window.setFrameAutosaveName("MarkMainWindow")
+        window.setFrameAutosaveName("MarkTiloMainWindow")
         window.isReleasedWhenClosed = false
 
         super.init(window: window)
@@ -72,6 +72,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
 
         // 2. WKWebView hosting the local TipTap editorial engine
         let config = WKWebViewConfiguration()
+        config.websiteDataStore = .nonPersistent()
         let contentController = WKUserContentController()
         contentController.add(self, name: "markBridge")
         config.userContentController = contentController
@@ -161,6 +162,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
     }
 
     func openFile(url: URL) {
+        guard url.isFileURL else { return }
         let standardized = url.standardizedFileURL
 
         // Focus existing tab if already open
@@ -188,7 +190,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
         store.activeTabId = tab.id
         attachWatcher(to: tab)
         sendOpenTabToJS(tab: tab, activate: true)
-        NSDocumentController.shared.noteNewRecentDocumentURL(standardized)
         updateWindowTitle()
     }
 
@@ -290,6 +291,24 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
         }
     }
 
+    func authorizeImages() {
+        guard let tab = store.activeTab, let folder = tab.fileURL?.deletingLastPathComponent() else { return }
+        let panel = NSOpenPanel()
+        panel.directoryURL = folder
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.message = "Selecciona la carpeta del documento para mostrar sus imágenes locales durante esta sesión."
+        panel.prompt = "Permitir"
+        panel.begin { [weak self] response in
+            guard let self, response == .OK, let chosen = panel.url else { return }
+            guard chosen.resolvingSymlinksInPath().path == folder.resolvingSymlinksInPath().path else {
+                self.presentErrorAlert(title: "Carpeta distinta", message: "Elige la carpeta que contiene el documento.")
+                return
+            }
+            self.evalJS("window.MarkBridge.refreshImages(\(self.jsString(tab.id)));")
+        }
+    }
+
     func saveActiveTab(forceSaveAs: Bool = false, completion: ((Bool) -> Void)? = nil) {
         guard let tab = store.activeTab else {
             completion?(false)
@@ -299,68 +318,116 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
     }
 
     func saveTab(_ tab: TabDocument, forceSaveAs: Bool = false, completion: ((Bool) -> Void)? = nil) {
-        fetchMarkdownContent(for: tab.id) { [weak self] content in
-            guard let self else {
+        if let url = tab.fileURL, !forceSaveAs {
+            save(tab, to: url, completion: completion)
+            return
+        }
+
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = tab.fileURL?.lastPathComponent ?? "Sin título.md"
+        if let md = UTType("net.daringfireball.markdown") ?? UTType(filenameExtension: "md") {
+            panel.allowedContentTypes = [md]
+        }
+        panel.canCreateDirectories = true
+        panel.begin { [weak self] response in
+            guard let self, response == .OK, let url = panel.url else {
                 completion?(false)
                 return
             }
+            self.save(tab, to: url.standardizedFileURL, completion: completion)
+        }
+    }
 
-            if let targetURL = tab.fileURL, !forceSaveAs {
-                let ok = self.write(content: content, to: targetURL, for: tab)
-                completion?(ok)
+    private func save(_ tab: TabDocument, to url: URL, completion: ((Bool) -> Void)?) {
+        guard !tab.isSaving, store.tab(for: tab.id) === tab else {
+            completion?(false)
+            return
+        }
+        if let other = store.tab(for: url), other !== tab {
+            presentErrorAlert(title: "Archivo abierto en otra pestaña", message: "Elige otro nombre.")
+            completion?(false)
+            return
+        }
+        tab.isSaving = true
+        let baseline = tab.lastDiskContent
+        let id = jsString(tab.id)
+        let finish: (Bool) -> Void = { success in
+            tab.isSaving = false
+            completion?(success)
+        }
+        webView.evaluateJavaScript("window.MarkBridge.getTabContent(\(id))") { [weak self] result, error in
+            guard let self, self.store.tab(for: tab.id) === tab else {
+                finish(false)
                 return
             }
-
-            let panel = NSSavePanel()
-            panel.nameFieldStringValue = tab.fileURL?.lastPathComponent ?? "Sin título.md"
-            if let md = UTType("net.daringfireball.markdown") ?? UTType(filenameExtension: "md") {
-                panel.allowedContentTypes = [md]
+            guard error == nil, let text = result as? String else {
+                self.presentErrorAlert(title: "No se pudo leer el editor", message: "El archivo se conserva intacto.")
+                finish(false)
+                return
             }
-            panel.canCreateDirectories = true
-            panel.begin { [weak self] response in
-                guard let self, response == .OK, let chosenURL = panel.url else {
-                    completion?(false)
-                    return
-                }
-                let ok = self.write(content: content, to: chosenURL, for: tab)
-                completion?(ok)
+            guard self.write(text, to: url, tab: tab, baseline: baseline) else {
+                finish(false)
+                return
+            }
+            let script = "window.MarkBridge.markSaved(\(id), \(self.jsString(text)))"
+            self.webView.evaluateJavaScript(script) { result, error in
+                let unchanged = error == nil && result as? Bool == true
+                if !unchanged { tab.isDirty = true }
+                self.refreshChrome()
+                finish(unchanged && !tab.isDirty)
             }
         }
     }
 
-    private func write(content: String, to url: URL, for tab: TabDocument) -> Bool {
-        let standardized = url.standardizedFileURL
-        let previousURL = tab.fileURL
-        tab.lastSavedAt = Date()
-        tab.lastDiskContent = content
-
-        do {
-            try content.write(to: standardized, atomically: true, encoding: .utf8)
-            tab.fileURL = standardized
-            tab.isDirty = false
-            if previousURL != standardized {
-                attachWatcher(to: tab)
-                NSDocumentController.shared.noteNewRecentDocumentURL(standardized)
+    private func write(_ text: String, to url: URL, tab: TabDocument, baseline: String) -> Bool {
+        let sameFile = tab.fileURL == url
+        var coordinationError: NSError?
+        var writeError: Error?
+        var saved = false
+        NSFileCoordinator().coordinate(writingItemAt: url, options: [], error: &coordinationError) { target in
+            if sameFile {
+                guard let disk = readTextFile(at: target) else {
+                    presentErrorAlert(title: "No se puede comprobar el original", message: "Usa Guardar como… para guardar una copia.")
+                    return
+                }
+                guard disk.utf8.elementsEqual(baseline.utf8) else {
+                    evalJS("window.MarkBridge.showConflict(\(jsString(tab.id)), \(jsString(disk)));")
+                    return
+                }
             }
-            evalJS("window.MarkBridge.markSaved(\(jsString(tab.id)));")
-            refreshChrome()
-            return true
-        } catch {
-            presentErrorAlert(
-                title: "No se pudo guardar «\(standardized.lastPathComponent)»",
-                message: error.localizedDescription
-            )
-            return false
+            do {
+                try text.write(to: target, atomically: true, encoding: .utf8)
+                saved = true
+            } catch {
+                writeError = error
+            }
         }
+        if let error = writeError ?? coordinationError {
+            presentErrorAlert(title: "No se pudo guardar «\(url.lastPathComponent)»", message: error.localizedDescription)
+        }
+        guard saved else { return false }
+        tab.fileURL = url
+        tab.lastDiskContent = text
+        if !sameFile {
+            attachWatcher(to: tab)
+            evalJS("window.MarkBridge.refreshImages(\(jsString(tab.id)));")
+        }
+        return true
     }
 
     func reloadActiveTabFromDisk() {
         guard let tab = store.activeTab, let url = tab.fileURL else { return }
+        let discard = tab.isDirty
+        if discard {
+            let alert = NSAlert()
+            alert.messageText = "¿Descartar los cambios de «\(tab.title)»?"
+            alert.informativeText = "Al recargar se perderán las ediciones sin guardar."
+            alert.addButton(withTitle: "Cancelar")
+            alert.addButton(withTitle: "Descartar y recargar")
+            guard alert.runModal() == .alertSecondButtonReturn else { return }
+        }
         guard let content = readTextFile(at: url) else { return }
-        tab.lastDiskContent = content
-        tab.isDirty = false
-        refreshChrome()
-        evalJS("window.MarkBridge.reloadTab(\(jsString(tab.id)), \(jsString(content)), true);")
+        evalJS("window.MarkBridge.reloadTab(\(jsString(tab.id)), \(jsString(content)), \(discard));")
     }
 
     // MARK: - File Watcher (Live Auto-Reload)
@@ -379,20 +446,9 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
     private func handleExternalFileChange(tabId: String) {
         guard let tab = store.tab(for: tabId), let url = tab.fileURL else { return }
 
-        // Ignore our own save event within short window
-        if let savedAt = tab.lastSavedAt, Date().timeIntervalSince(savedAt) < 0.8 {
-            return
-        }
-
-        guard let diskContent = readTextFile(at: url) else { return }
-        guard diskContent != tab.lastDiskContent else { return }
-        tab.lastDiskContent = diskContent
-
-        if !tab.isDirty {
-            evalJS("window.MarkBridge.reloadTab(\(jsString(tab.id)), \(jsString(diskContent)), true);")
-        } else {
-            evalJS("window.MarkBridge.showConflict(\(jsString(tab.id)), \(jsString(diskContent)));")
-        }
+        guard let disk = readTextFile(at: url), !disk.utf8.elementsEqual(tab.lastDiskContent.utf8) else { return }
+        // El editor comprueba si hubo cambios hasta el instante de aplicar la recarga.
+        evalJS("window.MarkBridge.reloadTab(\(jsString(tab.id)), \(jsString(disk)));")
     }
 
     // MARK: - View & Format Actions
@@ -416,8 +472,44 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
         evalJS("window.MarkBridge.setZoom(\(delta));")
     }
 
-    func openFind() {
-        evalJS("window.MarkBridge.openFind();")
+    func openFind(replace: Bool = false) {
+        evalJS("window.MarkBridge.openFind(\(replace));")
+    }
+
+    private func withMarkdown(_ action: @escaping (String, String) -> Void) {
+        guard let tab = store.activeTab else { return }
+        webView.evaluateJavaScript("window.MarkBridge.getTabContent(\(jsString(tab.id)))") { [weak self] result, _ in
+            guard let self, self.store.activeTab === tab else { return }
+            guard let text = result as? String else {
+                self.presentErrorAlert(title: "No se pudo leer el documento", message: "Vuelve a intentarlo cuando termine de cargar.")
+                return
+            }
+            let count = text.count
+            action(text, count == 1 ? "1 carácter" : "\(count.formatted()) caracteres")
+        }
+    }
+
+    func copyMarkdown(to clipboard: NSPasteboard = .general) {
+        withMarkdown { [weak self] text, count in
+            guard let self else { return }
+            clipboard.clearContents()
+            let message = clipboard.setString(text, forType: .string)
+                ? "Markdown copiado · \(count)" : "No se pudo copiar"
+            self.evalJS("window.MarkBridge.showToast(\(self.jsString(message)))")
+        }
+    }
+
+    func showDocumentInfo() {
+        withMarkdown { [weak self] text, count in
+            guard let window = self?.window else { return }
+            let alert = NSAlert()
+            alert.messageText = "Caracteres y tamaño"
+            let bytes = text.utf8.count
+            let size = bytes == 1 ? "1 byte" : "\(bytes.formatted()) bytes"
+            alert.informativeText = "\(count) · \(size) en UTF-8\nIncluye el formato Markdown, los espacios y los saltos de línea."
+            alert.addButton(withTitle: "Cerrar")
+            alert.beginSheetModal(for: window)
+        }
     }
 
     func execFormat(_ action: String) {
@@ -516,7 +608,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
     // MARK: - JS Bridge
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "markBridge",
+        guard message.name == "markBridge", message.frameInfo.isMainFrame,
+              message.frameInfo.request.url?.absoluteString == "mark-app://app/index.html",
               let body = message.body as? [String: Any],
               let type = body["type"] as? String else {
             return
@@ -530,6 +623,11 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
             pendingJSQueue.removeAll()
             for script in queued {
                 webView.evaluateJavaScript(script, completionHandler: nil)
+            }
+
+        case "diskAccepted":
+            if let id = body["tabId"] as? String, let content = body["content"] as? String {
+                store.tab(for: id)?.lastDiskContent = content
             }
 
         case "dirtyChanged":
@@ -569,7 +667,8 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
         decidePolicyFor navigationAction: WKNavigationAction,
         decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
     ) {
-        if let url = navigationAction.request.url, url.scheme == "mark-app" {
+        if navigationAction.targetFrame?.isMainFrame == true,
+           navigationAction.request.url?.absoluteString == "mark-app://app/index.html", !isWebReady {
             decisionHandler(.allow)
             return
         }
@@ -597,14 +696,6 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
         guard let data = try? JSONSerialization.data(withJSONObject: payload),
               let json = String(data: data, encoding: .utf8) else { return }
         evalJS("window.MarkBridge.openTab(\(json));")
-    }
-
-    private func fetchMarkdownContent(for tabId: String, completion: @escaping (String) -> Void) {
-        let script = "window.MarkBridge.getTabContent(\(jsString(tabId)));"
-        webView.evaluateJavaScript(script) { result, _ in
-            let text = result as? String ?? ""
-            completion(text)
-        }
     }
 
     private func evalJS(_ script: String) {
@@ -638,7 +729,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, WKScript
     }
 
     private func refreshChrome() {
-        window?.title = store.activeTab?.title ?? "Mark"
+        window?.title = store.activeTab?.title ?? "MarkTilo"
         tabBarView?.update(store: store)
     }
 

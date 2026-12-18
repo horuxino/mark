@@ -12,7 +12,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import { Markdown } from 'tiptap-markdown';
 import { MarkCodeBlock } from './codeBlockView.js';
 import { createLocalImageExtension } from './localImage.js';
-import { FindExtension } from './findExtension.js';
+import { FindExtension, findRanges, nextIndex } from './findExtension.js';
 
 const tabs = new Map();
 let activeTabId = null;
@@ -25,6 +25,11 @@ const conflictReloadBtn = document.getElementById('conflict-reload');
 const conflictKeepBtn = document.getElementById('conflict-keep');
 const findBar = document.getElementById('find-bar');
 const findInput = document.getElementById('find-input');
+const replaceToggle = document.getElementById('replace-toggle');
+const replaceRow = document.getElementById('replace-row');
+const replaceInput = document.getElementById('replace-input');
+const replaceOne = document.getElementById('replace-one');
+const replaceAll = document.getElementById('replace-all');
 const findCount = document.getElementById('find-count');
 const findPrevBtn = document.getElementById('find-prev');
 const findNextBtn = document.getElementById('find-next');
@@ -63,7 +68,7 @@ function getActiveTab() {
 }
 
 function getTabMarkdown(tab) {
-  if (!tab) return '';
+  if (!tab) return null;
   if (!tab.isDirty) {
     return tab.originalContent;
   }
@@ -205,6 +210,7 @@ function createTabPanel(id, initialContent = '') {
     onUpdate() {
       if (tab.suppressDirty) return;
       setTabDirty(tab, true);
+      if (tab.id === activeTabId && tab.editor.storage.markFind.query) updateFindCount(tab);
     },
     onSelectionUpdate() {
       if (tab.id === activeTabId) {
@@ -230,7 +236,7 @@ function createTabPanel(id, initialContent = '') {
     tab.rawEditedSinceSwitch = true;
     setTabDirty(tab, textarea.value !== tab.originalContent);
     if (!findBar.classList.contains('hidden') && findInput.value) {
-      updateRawFindCount();
+      runFind(findInput.value, textarea.selectionStart, false);
     }
   });
 
@@ -261,8 +267,7 @@ function createTabPanel(id, initialContent = '') {
 
 /* ---------- Find Bar ---------- */
 
-let rawFindPositions = [];
-let rawFindIndex = -1;
+let rawFind = { matches: [], activeIndex: -1 };
 
 function scrollActiveFindMatchIntoView(tab) {
   if (!tab || tab.isRaw) return;
@@ -274,75 +279,99 @@ function scrollActiveFindMatchIntoView(tab) {
   });
 }
 
-function updateRawFindCount() {
-  const tab = getActiveTab();
-  if (!tab || !tab.isRaw) return;
-  const query = findInput.value;
-  rawFindPositions = [];
-  rawFindIndex = -1;
-  if (!query) {
-    findCount.textContent = '';
-    return;
-  }
-  const hay = tab.textarea.value.toLowerCase();
-  const needle = query.toLowerCase();
-  let idx = 0;
-  while ((idx = hay.indexOf(needle, idx)) !== -1) {
-    rawFindPositions.push(idx);
-    idx += Math.max(1, needle.length);
-  }
-  if (rawFindPositions.length > 0) {
-    rawFindIndex = 0;
-    findCount.textContent = `1/${rawFindPositions.length}`;
+function updateFindCount(tab, reveal = false) {
+  const { matches, activeIndex } = tab.isRaw ? rawFind : tab.editor.storage.markFind;
+  findCount.textContent = findInput.value ? (activeIndex + 1) + '/' + matches.length : '';
+  replaceOne.disabled = replaceAll.disabled = !matches.length;
+  if (!reveal || activeIndex < 0) return;
+  if (tab.isRaw) {
+    const { from, to } = matches[activeIndex];
+    tab.textarea.setSelectionRange(from, to);
   } else {
-    findCount.textContent = '0/0';
+    scrollActiveFindMatchIntoView(tab);
   }
 }
 
-function runFind(query) {
+function runFind(query, start = 0, reveal = true) {
   const tab = getActiveTab();
   if (!tab) return;
   if (tab.isRaw) {
-    updateRawFindCount();
-    return;
-  }
-  tab.editor.commands.setFindQuery(query);
-  const { matches, activeIndex } = tab.editor.storage.markFind;
-  if (!query) {
-    findCount.textContent = '';
-  } else if (matches.length === 0) {
-    findCount.textContent = '0/0';
+    const matches = findRanges(tab.textarea.value, query);
+    rawFind = { matches, activeIndex: nextIndex(matches, start) };
   } else {
-    findCount.textContent = `${activeIndex + 1}/${matches.length}`;
-    scrollActiveFindMatchIntoView(tab);
+    tab.editor.commands.setFindQuery(query, start);
   }
+  updateFindCount(tab, reveal);
 }
 
 function stepFind(delta) {
   const tab = getActiveTab();
-  if (!tab) return;
-  const query = findInput.value;
-  if (!query) return;
-
+  if (!tab || !findInput.value) return;
   if (tab.isRaw) {
-    if (!rawFindPositions.length) updateRawFindCount();
-    if (!rawFindPositions.length) return;
-    rawFindIndex = (rawFindIndex + delta + rawFindPositions.length) % rawFindPositions.length;
-    const pos = rawFindPositions[rawFindIndex];
-    tab.textarea.focus();
-    tab.textarea.setSelectionRange(pos, pos + query.length);
-    findCount.textContent = `${rawFindIndex + 1}/${rawFindPositions.length}`;
-    findInput.focus();
-    return;
+    const n = rawFind.matches.length;
+    if (!n) return;
+    rawFind.activeIndex = (rawFind.activeIndex + delta + n) % n;
+  } else {
+    tab.editor.commands.stepFindMatch(delta);
   }
-
-  tab.editor.commands.stepFindMatch(delta);
-  const { matches, activeIndex } = tab.editor.storage.markFind;
-  if (matches.length) {
-    findCount.textContent = `${activeIndex + 1}/${matches.length}`;
-    scrollActiveFindMatchIntoView(tab);
-  }
+  updateFindCount(tab, true);
 }
+
+function replaceMatches(all) {
+  const tab = getActiveTab();
+  if (!tab || !findInput.value) return;
+  const { matches, activeIndex } = tab.isRaw ? rawFind : tab.editor.storage.markFind;
+  const current = matches[activeIndex];
+  if (!current) return;
+  const value = replaceInput.value;
+  const ranges = all ? matches : [current];
+  if (tab.isRaw) {
+    const area = tab.textarea;
+    const source = area.value;
+    const from = ranges[0].from;
+    const to = ranges.at(-1).to;
+    let last = from;
+    let replacement = '';
+    for (const match of ranges) {
+      replacement += source.slice(last, match.from) + value;
+      last = match.to;
+    }
+    // Una sola edición para que se pueda deshacer todo con ⌘Z.
+    area.focus({ preventScroll: true });
+    area.setSelectionRange(from, to);
+    if (!document.execCommand('insertText', false, replacement)) {
+      area.setRangeText(replacement, from, to, 'end');
+      area.dispatchEvent(new Event('input'));
+    }
+    replaceInput.focus();
+  } else {
+    const tr = tab.editor.state.tr;
+    // De atrás hacia delante para conservar las posiciones originales.
+    for (let i = ranges.length - 1; i >= 0; i--) {
+      tr.insertText(value, ranges[i].from, ranges[i].to);
+    }
+    tab.editor.view.dispatch(tr);
+  }
+  runFind(findInput.value, all ? 0 : current.from + value.length);
+}
+
+function showReplace(visible) {
+  replaceToggle.setAttribute('aria-expanded', String(visible));
+  replaceRow.classList.toggle('hidden', !visible);
+}
+
+replaceToggle.addEventListener('click', () => {
+  showReplace(replaceRow.classList.contains('hidden'));
+  findInput.focus();
+});
+replaceOne.addEventListener('click', () => replaceMatches(false));
+replaceAll.addEventListener('click', () => replaceMatches(true));
+replaceInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) {
+    e.preventDefault();
+    replaceMatches(false);
+  }
+});
 
 function closeFind() {
   findBar.classList.add('hidden');
@@ -449,7 +478,8 @@ conflictReloadBtn.addEventListener('click', () => {
 
 conflictKeepBtn.addEventListener('click', () => {
   const tab = getActiveTab();
-  if (!tab) return;
+  if (!tab || tab.pendingDiskContent === null) return;
+  postToSwift({ type: 'diskAccepted', tabId: tab.id, content: tab.pendingDiskContent });
   tab.pendingDiskContent = null;
   syncConflictBanner();
 });
@@ -471,6 +501,7 @@ window.addEventListener('keydown', (e) => {
 /* ---------- Public Bridge called from Swift ---------- */
 
 window.MarkBridge = {
+  showToast,
   openTab({ id, content = '', activate = true }) {
     let tab = tabs.get(id);
     if (!tab) {
@@ -487,7 +518,9 @@ window.MarkBridge = {
   activateTab(id) {
     if (activeTabId === id && tabs.has(id)) return;
     if (activeTabId && tabs.has(activeTabId)) {
-      tabs.get(activeTabId).panel.classList.remove('active');
+      const previous = tabs.get(activeTabId);
+      previous.panel.classList.remove('active');
+      if (previous.editor.storage.markFind.query) previous.editor.commands.clearFind();
     }
     activeTabId = id;
     const tab = tabs.get(id);
@@ -517,9 +550,13 @@ window.MarkBridge = {
     }
   },
 
-  reloadTab(id, content, showUpdatedToast = false) {
+  reloadTab(id, content, discardEdits = false) {
     const tab = tabs.get(id);
     if (!tab) return;
+    if (tab.isDirty && !discardEdits) {
+      this.showConflict(id, content);
+      return;
+    }
     const savedScroll = tab.panel.scrollTop;
     tab.originalContent = content;
     tab.pendingDiskContent = null;
@@ -535,7 +572,9 @@ window.MarkBridge = {
       setTabDirty(tab, false);
       tab.panel.scrollTop = savedScroll;
       syncConflictBanner();
-      if (showUpdatedToast && tab.id === activeTabId) {
+      postToSwift({ type: 'diskAccepted', tabId: id, content });
+      if (tab.id === activeTabId) {
+        if (!findBar.classList.contains('hidden')) runFind(findInput.value);
         showToast('Actualizado desde disco');
       }
     });
@@ -550,16 +589,24 @@ window.MarkBridge = {
     }
   },
 
-  markSaved(id) {
+  refreshImages(id) {
     const tab = tabs.get(id);
     if (!tab) return;
-    tab.originalContent = getTabMarkdown(tab);
-    tab.pendingDiskContent = null;
-    setTabDirty(tab, false);
-    syncConflictBanner();
-    if (tab.id === activeTabId) {
-      showToast('Guardado');
+    for (const img of tab.panel.querySelectorAll('img[src^="mark-app://local"]')) {
+      img.src = img.src;
     }
+  },
+
+  markSaved(id, savedContent) {
+    const tab = tabs.get(id);
+    if (!tab) return false;
+    const unchanged = getTabMarkdown(tab) === savedContent;
+    tab.originalContent = savedContent;
+    tab.pendingDiskContent = null;
+    setTabDirty(tab, !unchanged);
+    syncConflictBanner();
+    if (unchanged && tab.id === activeTabId) showToast('Guardado');
+    return unchanged;
   },
 
   getTabContent(id) {
@@ -572,6 +619,7 @@ window.MarkBridge = {
     if (!tab) return;
 
     if (!tab.isRaw) {
+      if (tab.editor.storage.markFind.query) tab.editor.commands.clearFind();
       const md = getTabMarkdown(tab);
       tab.textarea.value = md;
       tab.rawEditedSinceSwitch = false;
@@ -616,13 +664,12 @@ window.MarkBridge = {
     if (tab?.isRaw) autoResizeTextarea(tab.textarea);
   },
 
-  openFind() {
+  openFind(replace = false) {
+    showReplace(replace);
     findBar.classList.remove('hidden');
     findInput.focus();
     findInput.select();
-    if (findInput.value) {
-      runFind(findInput.value);
-    }
+    runFind(findInput.value);
   },
 
   execFormat(action) {

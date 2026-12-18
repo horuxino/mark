@@ -1,16 +1,16 @@
 <div align="center">
-  <img src="docs/icon.png" alt="Mark App Icon" width="112" height="112" />
-  <h1>Mark</h1>
+  <img src="docs/icon.png" alt="MarkTilo App Icon" width="112" height="112" />
+  <h1>MarkTilo</h1>
   <p>
-    <strong>A minimalist, 1.4 MB native macOS Markdown editor — built for calm reading and live writing.</strong><br />
-    <em>Un editor de Markdown nativo, minimalista y de solo 1.4 MB para macOS — pensado para leer y escribir sin distracciones.</em>
+    <strong>A minimalist, 1.57 MB native macOS Markdown editor — built for calm reading and live writing.</strong><br />
+    <em>Un editor de Markdown nativo, minimalista y de solo 1,57 MB para macOS — pensado para leer y escribir sin distracciones.</em>
   </p>
   <p>
-    <a href="#english">English</a> · <a href="#español">Español</a> · <a href="../../releases/latest">Download / Descargar</a>
+    <a href="#english">English</a> · <a href="#español">Español</a> · <a href="#descarga-e-instalación">Descargar DMG</a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/macOS-14%2B%20Apple%20Silicon-1c1b19?style=flat-square" alt="macOS 14+" />
-    <img src="https://img.shields.io/badge/Size-1.4%20MB-0066cc?style=flat-square" alt="1.4 MB" />
+    <img src="https://img.shields.io/badge/Size-1.57%20MB-0066cc?style=flat-square" alt="1.57 MB" />
     <img src="https://img.shields.io/badge/Stack-Swift%20%2B%20WebKit-1c1b19?style=flat-square" alt="Swift + WebKit" />
     <img src="https://img.shields.io/badge/License-MIT-227345?style=flat-square" alt="MIT License" />
   </p>
@@ -18,54 +18,47 @@
 
 <br />
 
+*Capturas de la versión anterior, Mark. / Screenshots from the previous release, Mark.*
+
 <p align="center">
-  <img src="docs/preview.png" alt="Mark single-document editorial view" width="840" />
+  <img src="docs/preview.png" alt="MarkTilo single-document editorial view" width="840" />
 </p>
 
 <p align="center">
-  <img src="docs/preview-tabs.png" alt="Mark multi-tab view with syntax-highlighted code blocks and tables" width="840" />
+  <img src="docs/preview-tabs.png" alt="MarkTilo multi-tab view with syntax-highlighted code blocks and tables" width="840" />
 </p>
 
 ---
 
 ## English
 
-### Why Mark?
+### Why MarkTilo?
 
-Double-clicking a `.md` file on macOS shouldn't launch a 300 MB IDE or a slow Electron wrapper. **Mark** is a featherweight (**1.4 MB**) native AppKit + system WebKit application that launches instantaneously and renders Markdown with clean, editorial typography — just like Apple TextEdit, refined for modern Markdown.
+Open a Markdown file in Finder and start reading. Click anywhere to edit, or switch to the source with `⌘/`. MarkTilo uses AppKit and the WebKit built into macOS. Its menus are in Spanish. Open **Ayuda → Atajos de teclado** to see the shortcuts.
 
 ### Features
 
 - **Live WYSIWYG + Instant Raw Mode (`⌘/`)** — Read beautifully rendered Markdown immediately, click anywhere to edit in place, or switch to raw Markdown source at any time.
 - **Single-Window Tabs** — Every `.md` file you open from Finder (or drag onto the window) opens as a sleek tab inside the same window. With a single file open, the titlebar stays distraction-free.
 - **Safe Manual Saving (`⌘S`)** — Reading never touches files on disk or dirties your Git working tree. Unsaved changes show a subtle dot indicator and prompt before closing.
-- **Live Auto-Reload** — When an external editor, script, or AI coding agent updates an open file on disk, Mark reloads smoothly while preserving scroll position (or shows a non-intrusive banner if you have unsaved edits).
+- **Live Auto-Reload** — When an external editor, script, or AI coding agent updates an open file on disk, MarkTilo reloads smoothly while preserving scroll position (or shows a non-intrusive banner if you have unsaved edits).
 - **Essential GitHub Flavored Markdown** — Syntax-highlighted code blocks with one-click **Copy**, editable tables with contextual row/column controls, clickable checklists, and relative local images.
 - **Editorial Design** — Automatic macOS Light & Dark mode, quick Sans / Serif typography toggle (`New York` / `SF Pro`), floating in-document Find (`⌘F`), and zoom controls (`⌘=` / `⌘-` / `⌘0`).
 
 ### Download & Install
 
-1. Download the latest `Mark-macOS-arm64.zip` from **[Releases](../../releases/latest)**.
-2. Unzip and drag **Mark.app** into `/Applications`.
-3. Because Mark is distributed ad-hoc signed (without a paid Apple Developer notarization certificate), remove the macOS quarantine flag once:
-   ```bash
-   xattr -cr /Applications/Mark.app
-   ```
-4. *(Optional)* Set Mark as your default app for `.md`, `.markdown`, `.mdown`, and `.mkd` files — either via Finder (*Get Info → Open with → Mark → Change All…*) or by running:
-   ```bash
-   swift scripts/set_default.swift
-   ```
+1. Download the disk image from **Releases → MarkTilo 1.1.0 → Assets**. Open `MarkTilo-1.1.0.dmg` on an Apple Silicon Mac running macOS 14 or later.
+2. Drag **MarkTilo.app** to **Applications** and eject the disk image. File associations stay under your control.
+3. This build is signed locally and has no Apple notarization. If macOS blocks launch, check the source and checksum before considering [Apple’s guidance](https://support.apple.com/guide/mac-help/mh40616/mac). Managed Macs may restrict this.
 
 ### Build from Source
 
 Requires macOS 14+, Swift Command Line Tools (`xcode-select --install`), and Node.js 20+:
 
 ```bash
-git clone https://github.com/horuxino/mark.git
-cd mark
-cd web && npm install && cd ..
-./scripts/build_app.sh
-cp -R dist/Mark.app /Applications/Mark.app
+cd web && npm ci && cd ..
+./scripts/build_dmg.sh
+./Tests/integration.sh
 ```
 
 ### Keyboard Shortcuts
@@ -77,7 +70,9 @@ cp -R dist/Mark.app /Applications/Mark.app
 | Save / Save As | `⌘S` / `⇧⌘S` |
 | Reload from Disk | `⇧⌘R` |
 | Toggle Raw Markdown | `⌘/` |
-| Find in Document | `⌘F` |
+| Find / Find and replace | `⌘F` / `⌥⌘F` |
+| Copy full Markdown, including unsaved edits | `⇧⌘M` |
+| Show character count and UTF-8 byte size | `⇧⌘I` |
 | Bold / Italic / Link / Inline Code | `⌘B` / `⌘I` / `⌘K` / `` ⌘` `` |
 | Headings 1 / 2 / 3 | `⌘1` / `⌘2` / `⌘3` |
 | Bullet / Numbered / Checklist | `⇧⌘L` / `⇧⌘O` / `⇧⌘C` |
@@ -88,59 +83,61 @@ cp -R dist/Mark.app /Applications/Mark.app
 
 ### Security & Privacy
 
-- **100% Offline & Zero Telemetry** — No analytics, no auto-updaters, no external scripts, and `connect-src 'none'` enforced via Content Security Policy.
-- **No Raw HTML Execution** — Raw HTML parsing is disabled (`html: false`) so opening untrusted Markdown files cannot inject arbitrary HTML or scripts.
-- **Confined Local Image Access** — Relative images are served exclusively from within the open document's own directory (canonical symlink checks block `../` traversal, absolute paths, and non-image files).
-- **Strict External Link Allowlist** — Only `http:`, `https:`, and `mailto:` links can be opened via `⌘+Click`.
+- The editor works offline and has no analytics. Remote images are blocked. Their references are kept in Markdown. Opening external links is a user action.
+- WebKit uses an in-memory data store. The app does not explicitly add documents to Recents. macOS may still keep its own history. Files remain plain text.
+- App Sandbox restricts file access. If local images are missing, use **Archivo → Permitir imágenes de la carpeta…** to grant access to the document folder for this session. The sandbox includes the network client entitlement for WebKit startup. The editor blocks web connections and remote resources.
 
 ---
 
 ## Español
 
-### ¿Por qué Mark?
+### ¿Por qué MarkTilo?
 
-Hacer doble clic en un archivo `.md` en macOS no debería abrir un IDE pesado de 300 MB ni una app lenta en Electron. **Mark** es una aplicación nativa ultraligera (**1.4 MB**) construida con AppKit y el WebKit integrado en macOS que arranca al instante y muestra tus documentos con una estética editorial impecable — tan sencilla como TextEdit, pensada al 100% para Markdown.
+Abre un archivo Markdown desde Finder para leerlo. Haz clic para editar o pulsa `⌘/` para ver el texto original. MarkTilo usa AppKit y el WebKit integrado en macOS.
+
+### Atajos útiles
+
+Las tres acciones están en **Edición**. En **Ayuda → Atajos de teclado** puedes consultar el resto.
+
+| Acción | Atajo |
+| --- | --- |
+| Buscar y reemplazar una coincidencia o todas | `⌥⌘F` |
+| Copiar todo el Markdown, incluidos los cambios sin guardar | `⇧⌘M` |
+| Ver el total de caracteres y el tamaño en bytes UTF-8 | `⇧⌘I` |
+
+El recuento incluye espacios, saltos de línea y signos de Markdown. Al copiar aparece un aviso breve con el total. La búsqueda funciona en las dos vistas. Para buscar también entre los símbolos de formato, usa la vista de código.
 
 ### Características
 
-- **Edición en vivo + modo Markdown crudo (`⌘/`)** — Al abrir un archivo lo ves siempre renderizado y bonito; haz clic en cualquier parte para editar al instante o pulsa `⌘/` para ver/editar el código Markdown crudo.
+- **Edición en vivo + modo Markdown crudo (`⌘/`)** — Al abrir un archivo ves el texto con formato. Puedes editarlo directamente o cambiar a la vista de código.
 - **Una sola ventana con pestañas** — Cada `.md` que abras desde Finder (o arrastres a la ventana) se abre como una pestaña nueva dentro de la misma ventana. Con un solo documento abierto, la barra superior permanece completamente limpia.
 - **Guardado manual seguro (`⌘S`)** — Abrir y leer jamás modifica el archivo en disco ni ensucia tus repositorios Git. Si hay cambios sin guardar, verás un indicador discreto y un aviso al cerrar.
-- **Auto-recarga en vivo** — Si otro editor, script o agente de código modifica en disco un archivo que tienes abierto, Mark lo actualiza automáticamente conservando tu posición de lectura (o te muestra un aviso sutil si tenías ediciones sin guardar).
+- **Auto-recarga en vivo** — Si otro editor, script o agente de código modifica en disco un archivo que tienes abierto, MarkTilo lo actualiza automáticamente conservando tu posición de lectura (o te muestra un aviso sutil si tenías ediciones sin guardar).
 - **GitHub Flavored Markdown esencial** — Bloques de código con resaltado de sintaxis y botón **Copiar**, tablas editables con barra contextual, checklists clicables e imágenes locales relativas.
 - **Diseño editorial nativo** — Modo claro y oscuro automático según macOS, selector rápido de tipografía Sans / Serif (`SF Pro` / `New York`), búsqueda flotante (`⌘F`) y control de zoom (`⌘=` / `⌘-` / `⌘0`).
 
 ### Descarga e instalación
 
-1. Descarga el archivo `Mark-macOS-arm64.zip` más reciente desde **[Releases](../../releases/latest)**.
-2. Descomprime y arrastra **Mark.app** a `/Applications`.
-3. Al estar firmada localmente (sin certificado de pago de Apple Developer), retira el atributo de cuarentena de macOS una sola vez:
-   ```bash
-   xattr -cr /Applications/Mark.app
-   ```
-4. *(Opcional)* Configura Mark como tu aplicación predeterminada para `.md`, `.markdown`, `.mdown` y `.mkd` desde Finder (*Obtener información → Abrir con → Mark → Cambiar todo…*) o ejecutando:
-   ```bash
-   swift scripts/set_default.swift
-   ```
+1. En **Releases → MarkTilo 1.1.0 → Assets**, descarga y abre `MarkTilo-1.1.0.dmg` en un Mac con Apple Silicon y macOS 14 o posterior.
+2. Arrastra **MarkTilo.app** a **Aplicaciones** y expulsa la imagen de disco. Puedes conservar la versión anterior.
+3. Esta versión tiene firma local y carece de notarización de Apple. Si macOS la bloquea, comprueba el origen y la suma de verificación antes de consultar la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). En equipos gestionados puede haber restricciones.
 
 ### Compilar desde el código fuente
 
 Requiere macOS 14+, Swift Command Line Tools (`xcode-select --install`) y Node.js 20+:
 
 ```bash
-git clone https://github.com/horuxino/mark.git
-cd mark
-cd web && npm install && cd ..
-./scripts/build_app.sh
-cp -R dist/Mark.app /Applications/Mark.app
+cd web && npm ci && cd ..
+./scripts/build_dmg.sh
+./Tests/integration.sh
 ```
 
 ### Seguridad y privacidad
 
-- **100% offline y cero telemetría** — Sin analíticas, sin conexiones salientes (`Content-Security-Policy: connect-src 'none'`) y sin recursos remotos.
-- **Sin inyección de HTML crudo** — El renderizado de HTML crudo en Markdown está desactivado (`html: false`) para evitar XSS al abrir archivos de terceros.
-- **Imágenes locales confinadas** — Solo se sirven formatos de imagen válidos dentro de la carpeta del propio documento (con verificación de rutas canónicas que bloquea `../`, rutas absolutas y archivos no imagen).
-- **Lista blanca de enlaces externos** — Solo se permiten los esquemas `http:`, `https:` y `mailto:` al abrir enlaces con `⌘+Clic`.
+- El editor funciona sin conexión, sin analíticas. Bloquea las imágenes remotas y conserva sus referencias en Markdown. Los enlaces externos se abren a petición del usuario.
+- WebKit usa memoria temporal. MarkTilo deja de añadir archivos a Recientes de forma explícita. macOS puede mantener su propio historial. Los documentos se guardan en texto plano.
+- El aislamiento de macOS limita el acceso a los archivos. Si faltan imágenes, usa **Archivo → Permitir imágenes de la carpeta…** y selecciona la carpeta del documento para esta sesión. El permiso de cliente de red permite iniciar WebKit. El editor bloquea las conexiones web y la carga de recursos externos.
+- Si otro programa cambia el documento, puedes recargarlo o mantener tus ediciones y guardar después. Usa **Guardar como…** para conservar ambas versiones.
 
 ---
 

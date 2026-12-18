@@ -2,16 +2,16 @@
 import PackageDescription
 
 let package = Package(
-    name: "Mark",
+    name: "MarkTilo",
     platforms: [
         .macOS(.v14)
     ],
     products: [
-        .executable(name: "Mark", targets: ["Mark"])
+        .executable(name: "MarkTilo", targets: ["MarkTilo"])
     ],
     targets: [
         .executableTarget(
-            name: "Mark",
+            name: "MarkTilo",
             path: "Sources/Mark",
             swiftSettings: [
                 .swiftLanguageMode(.v5)
