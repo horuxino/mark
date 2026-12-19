@@ -47,7 +47,7 @@ Open a Markdown file in Finder and start reading. Click anywhere to edit, or swi
 
 ### Download & Install
 
-1. Download the disk image from **Releases → MarkTilo 1.1.0 → Assets**. Open `MarkTilo-1.1.0.dmg` on an Apple Silicon Mac running macOS 14 or later.
+1. Download the disk image from **Releases → MarkTilo 1.1.1 → Assets**. Open `MarkTilo-1.1.1.dmg` on an Apple Silicon Mac running macOS 14 or later.
 2. Drag **MarkTilo.app** to **Applications** and eject the disk image. File associations stay under your control.
 3. This build is signed locally and has no Apple notarization. If macOS blocks launch, check the source and checksum before considering [Apple’s guidance](https://support.apple.com/guide/mac-help/mh40616/mac). Managed Macs may restrict this.
 
@@ -118,7 +118,7 @@ El recuento incluye espacios, saltos de línea y signos de Markdown. Al copiar a
 
 ### Descarga e instalación
 
-1. En **Releases → MarkTilo 1.1.0 → Assets**, descarga y abre `MarkTilo-1.1.0.dmg` en un Mac con Apple Silicon y macOS 14 o posterior.
+1. En **Releases → MarkTilo 1.1.1 → Assets**, descarga y abre `MarkTilo-1.1.1.dmg` en un Mac con Apple Silicon y macOS 14 o posterior.
 2. Arrastra **MarkTilo.app** a **Aplicaciones** y expulsa la imagen de disco. Puedes conservar la versión anterior.
 3. Esta versión tiene firma local y carece de notarización de Apple. Si macOS la bloquea, comprueba el origen y la suma de verificación antes de consultar la [guía de Apple](https://support.apple.com/es-es/guide/mac-help/-mh40616/mac). En equipos gestionados puede haber restricciones.
 

@@ -152,7 +152,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let editItem = NSMenuItem()
         let editMenu = NSMenu(title: "Edición")
         editMenu.addItem(withTitle: "Deshacer", action: Selector(("undo:")), keyEquivalent: "z")
-        let redo = editMenu.addItem(withTitle: "Rehacer", action: Selector(("redo:")), keyEquivalent: "z")
+        let redo = editMenu.addItem(withTitle: "Rehacer", action: Selector(("redo:")), keyEquivalent: "Z")
         redo.keyEquivalentModifierMask = [.command, .shift]
         editMenu.addItem(.separator())
         editMenu.addItem(withTitle: "Cortar", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
@@ -247,7 +247,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Leer los atajos del menú evita mantener dos listas distintas.
         for menu in menus.compactMap(\.submenu) where menu !== NSApp.helpMenu {
-            let items = menu.items.filter { !$0.keyEquivalent.isEmpty && !$0.isHidden }
+            let items = menu.items.filter {
+                !$0.keyEquivalent.isEmpty && !$0.isHidden && $0.keyEquivalentModifierMask.contains(.command)
+            }
             guard !items.isEmpty else { continue }
             line(menu.title.isEmpty ? "MarkTilo" : menu.title, heading: true)
             for item in items {
@@ -274,7 +276,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ key: String,
         _ modifiers: NSEvent.ModifierFlags = [.command]
     ) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        let equivalent = modifiers.contains(.shift) ? key.uppercased() : key
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: equivalent)
         item.target = self
         if !key.isEmpty {
             item.keyEquivalentModifierMask = modifiers

@@ -84,7 +84,7 @@ struct Integration {
         for (name, key, modifier) in [("Buscar y reemplazar…", "f", NSEvent.ModifierFlags.option),
                                        ("Copiar como Markdown", "m", .shift), ("Caracteres y tamaño…", "i", .shift)] {
             let action = item(name)
-            check(action.keyEquivalent == key && action.keyEquivalentModifierMask == [.command, modifier], name)
+            check(action.keyEquivalent.lowercased() == key && action.keyEquivalentModifierMask == [.command, modifier], name)
         }
         invoke("Atajos de teclado")
         check(wait { sheetContains("⇧⌘M") && sheetContains("⌥⌘F") && sheetContains("⇧⌘I") }, "Ayuda incluye los tres atajos")
@@ -124,7 +124,11 @@ struct Integration {
         controller.copyMarkdown(to: clipboard)
         check(wait { clipboard.string(forType: .string) == current }, "Copia de cambios pendientes")
         clipboard.releaseGlobally()
-        invoke("Caracteres y tamaño…")
+        let infoKey = item("Caracteres y tamaño…")
+        let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: infoKey.keyEquivalentModifierMask,
+            timestamp: 0, windowNumber: controller.window!.windowNumber, context: nil, characters: "I",
+            charactersIgnoringModifiers: "I", isARepeat: false, keyCode: 34)!
+        check(NSApp.mainMenu!.performKeyEquivalent(with: event), "El teclado activa el contador")
         check(wait { sheetContains("\(current.count) caracteres") && sheetContains("\(current.utf8.count) bytes") }, "Unicode y tamaño real en UTF-8")
         closeSheet()
         replace("$&", "", "all")
