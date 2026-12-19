@@ -2,11 +2,14 @@
   <img src="docs/icon.png" alt="MarkTilo App Icon" width="112" height="112" />
   <h1>MarkTilo</h1>
   <p>
+    <a href="https://github.com/horuxino/mark/releases/download/v1.1.1/MarkTilo-1.1.1.dmg"><img src="docs/descargar.svg" alt="Descargar MarkTilo 1.1.1 para macOS (DMG, 847 KB)" width="268" height="48" /></a>
+  </p>
+  <p>
     <strong>A minimalist, 1.57 MB native macOS Markdown editor — built for calm reading and live writing.</strong><br />
     <em>Un editor de Markdown nativo, minimalista y de solo 1,57 MB para macOS — pensado para leer y escribir sin distracciones.</em>
   </p>
   <p>
-    <a href="#english">English</a> · <a href="#español">Español</a> · <a href="#descarga-e-instalación">Descargar DMG</a>
+    <a href="#english">English</a> · <a href="#español">Español</a> · <a href="#descarga-e-instalación">Cómo instalar</a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/macOS-14%2B%20Apple%20Silicon-1c1b19?style=flat-square" alt="macOS 14+" />

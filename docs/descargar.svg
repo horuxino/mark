@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="268" height="48" viewBox="0 0 268 48" role="img" aria-labelledby="title">
+  <title id="title">Descargar DMG · MarkTilo 1.1.1</title>
+  <rect width="268" height="48" rx="10" fill="#18783c"/>
+  <path d="M29 13v14m-6-6 6 6 6-6M19 28v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M193 12v24" stroke="#fff" stroke-opacity=".35"/>
+  <g fill="#fff" font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <text x="116" y="30" font-size="17" font-weight="bold">Descargar DMG</text>
+    <text x="230" y="29" font-size="15">v1.1.1</text>
+  </g>
+</svg>
